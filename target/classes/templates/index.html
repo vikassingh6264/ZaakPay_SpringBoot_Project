@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZaakPay Integration</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .main2 {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .center {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .border {
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 5px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main2">
+        <div class="center">
+            <h1>ZaakPay Payment Gateway</h1>
+            <p>Payment Gateway Integration</p>
+        </div>
+        <div class="border">
+            <form id="paymentForm">
+                <div id="formFields"></div>
+                <button type="button" id="payButton" onclick="initiatePayment()">Loading...</button>
+            </form>
+        </div>
+    </div>
+    <p class="center" style="margin-top: 20px;">@codesense24</p>
+
+    <script>
+        let paymentData = null;
+        let paymentUrl = null;
+        let checksum = null;
+
+        function initiatePayment() {
+            if (!paymentData) {
+                document.getElementById('payButton').textContent = 'Loading Checksum...';
+                getTransactionData();
+            } else {
+                submitPayment();
+            }
+        }
+
+        function getTransactionData() {
+            fetch('/api/transact', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                paymentUrl = data.url;
+                paymentData = data.data;
+                checksum = data.checksum;
+                
+                displayFormFields();
+                document.getElementById('payButton').textContent = 'Pay Now';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('payButton').textContent = 'Pay Now';
+            });
+        }
+
+        function displayFormFields() {
+            const formFields = document.getElementById('formFields');
+            formFields.innerHTML = '';
+            
+            for (const [key, value] of Object.entries(paymentData)) {
+                const label = document.createElement('label');
+                label.textContent = key.toUpperCase() + ':';
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.name = key;
+                input.value = String(value); // Ensure string conversion
+                input.readOnly = true;
+                
+                formFields.appendChild(label);
+                formFields.appendChild(input);
+            }
+        }
+
+        function submitPayment() {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = paymentUrl;
+            
+            for (const [key, value] of Object.entries(paymentData)) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = String(value); // Ensure no HTML encoding
+                form.appendChild(input);
+            }
+            
+            const checksumInput = document.createElement('input');
+            checksumInput.type = 'hidden';
+            checksumInput.name = 'checksum';
+            checksumInput.value = checksum;
+            form.appendChild(checksumInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            setTimeout(() => {
+                getTransactionData();
+            }, 1500);
+        };
+    </script>
+</body>
+</html>
